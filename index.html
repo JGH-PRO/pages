@@ -462,6 +462,72 @@
                 color: #B4532A
             }
 
+            .lpmenu {
+                position: fixed;
+                z-index: 50;
+                min-width: 190px;
+                background: #fff;
+                border: 1px solid #F3CDB9;
+                border-radius: 12px;
+                box-shadow: 0 8px 24px rgba(40, 20, 10, .18);
+                padding: 8px;
+                display: flex;
+                flex-direction: column;
+                gap: 6px
+            }
+
+            .lpmenu[hidden] {
+                display: none
+            }
+
+            .lpmenu .lpt {
+                font-size: 11.5px;
+                color: #8A6A5C;
+                padding: 2px 4px 0;
+                line-height: 1.4
+            }
+
+            .lpmenu .lpt b {
+                color: #3A2A20
+            }
+
+            .lpmenu .lpb {
+                display: flex;
+                gap: 6px
+            }
+
+            .lpmenu button {
+                flex: 1;
+                appearance: none;
+                border: 1px solid #F3CDB9;
+                background: #FFF8F4;
+                color: #B4532A;
+                font: inherit;
+                font-size: 13px;
+                font-weight: 700;
+                min-height: 44px;
+                padding: 0 10px;
+                border-radius: 9px;
+                cursor: pointer;
+                white-space: nowrap
+            }
+
+            .lpmenu button.go {
+                background: #FF7A45;
+                border-color: #FF7A45;
+                color: #fff
+            }
+
+            .lpmenu button.x {
+                flex: 0 0 auto;
+                min-height: 32px;
+                border: none;
+                background: none;
+                color: #9B98A8;
+                font-size: 12px;
+                font-weight: 600
+            }
+
             ul.list li[data-id] {
                 cursor: pointer
             }
@@ -948,7 +1014,7 @@
                         <button type="button" id="fFold" aria-expanded="true">접기</button>
                     </div>
                     <div class="fbody" id="fBody">
-                        <p class="fhint" id="fHint">통로에 서서 <b>내 왼쪽</b>에 있는 부스 번호 하나만 넣으면 현재 위치와 바라보는 방향을 찾아요. 번호를 입력하거나 [지도] 버튼을 누른 뒤 지도에서 부스를 탭하세요. 또는 <b>지도에서 내가 서 있는 곳을 꾹 누른 뒤 가고 싶은 부스를 탭</b>해도 돼요.</p>
+                        <p class="fhint" id="fHint">통로에 서서 <b>내 왼쪽</b>에 있는 부스 번호 하나만 넣으면 현재 위치와 바라보는 방향을 찾아요. 번호를 입력하거나 [지도] 버튼을 누른 뒤 지도에서 부스를 탭하세요. 또는 <b>지도를 꾹 눌러 [출발지로]·[도착지로]</b>를 골라도 돼요.</p>
                         <div class="frow">
                             <label class="fbox" data-k="L">
                                 <span class="fl">◀ 내 왼쪽 부스<button type="button" data-pk="L">지도</button></span>
@@ -968,7 +1034,7 @@
                     <datalist id="dlDest"></datalist>
                 </div>
                 <div class="mapbar">
-                    <span class="hint">꾹 누르면 내 위치 지정 · 탭하면 부스 선택</span>
+                    <span class="hint">꾹 누르면 출발지·도착지 선택 · 탭하면 부스 정보</span>
                     <button id="zo" type="button" aria-label="축소">−</button>
                     <button id="zi" type="button" aria-label="확대">＋</button>
                     <button id="zr" class="reset" type="button">전체</button>
@@ -1028,6 +1094,14 @@
 
             </footer>
             <div class="toast" id="toast"></div>
+            <div class="lpmenu" id="lpMenu" hidden role="dialog" aria-label="출발지·도착지 선택">
+                <div class="lpt" id="lpTitle"></div>
+                <div class="lpb">
+                    <button type="button" data-a="start">📍 출발지로</button>
+                    <button type="button" class="go" data-a="dest">🎯 도착지로</button>
+                </div>
+                <button type="button" class="x" data-a="x">취소</button>
+            </div>
         </main>
         <script>
             var SHOPS = [{
@@ -2479,6 +2553,18 @@
                     behavior: "smooth"
                 });
             }
+            /* 영역 전체가 지도 창에 들어오도록 줌·스크롤 (시작→도착 경로 전체 보기) */
+            function fitBounds(x0, y0, x1, y1, pad) {
+                pad = pad || 60;
+                var cw = mw.clientWidth || 358, ch = mw.clientHeight || 400;
+                z = Math.max(0.15, Math.min(1.2, cw / (x1 - x0 + pad * 2), ch / (y1 - y0 + pad * 2)));
+                applyZ();
+                mw.scrollTo({
+                    left: Math.max(0, (x0 + x1) / 2 * z - cw / 2),
+                    top: Math.max(0, (y0 + y1) / 2 * z - ch / 2),
+                    behavior: "smooth"
+                });
+            }
             function scrollToMap() {
                 var top = mw.getBoundingClientRect().top + window.pageYOffset - 70;
                 window.scrollTo({
@@ -2750,7 +2836,7 @@
                 });
                 mw.classList.toggle("picking", !!k);
                 var msg = { L: "지도에서 내 <b>왼쪽</b>에 있는 부스를 탭하세요.", D: "지도에서 <b>가고 싶은 부스</b>를 탭하세요." };
-                fHint.innerHTML = k ? "👆 " + msg[k] : "통로에 서서 <b>내 왼쪽</b>에 있는 부스 번호 하나만 넣으면 현재 위치와 바라보는 방향을 찾아요. 번호를 입력하거나 [지도] 버튼을 누른 뒤 지도에서 부스를 탭하세요. 또는 <b>지도에서 내가 서 있는 곳을 꾹 누른 뒤 가고 싶은 부스를 탭</b>해도 돼요.";
+                fHint.innerHTML = k ? "👆 " + msg[k] : "통로에 서서 <b>내 왼쪽</b>에 있는 부스 번호 하나만 넣으면 현재 위치와 바라보는 방향을 찾아요. 번호를 입력하거나 [지도] 버튼을 누른 뒤 지도에서 부스를 탭하세요. 또는 <b>지도를 꾹 눌러 [출발지로]·[도착지로]</b>를 골라도 돼요.";
                 if (k) scrollToMap();
             }
             function setField(k, code) {
@@ -2840,7 +2926,7 @@
                     fOut.innerHTML = warn.length ? '<div class="fwarn">' + warn.join("<br>") + '</div>' : "";
                     return;
                 }
-                var sides = [], px, py, facing = -1, svg = "", html;
+                var sides = [], px, py, facing = -1, svg = "", html, fitBox = null;
                 if (A) {
                     /* 현재 위치 = 왼쪽 부스의 통로 쪽 면 앞.
                        부스가 내 왼쪽 → 부스에서 나를 향하는 방향(n)을 시계방향 90° 돌린 쪽을 보고 있음 */
@@ -2874,6 +2960,11 @@
                         warn.push("경로를 찾지 못했어요.");
                     } else {
                         var pts = cells.map(cellPt);
+                        fitBox = [D.x, D.y, D.x + D.w, D.y + D.h];
+                        pts.forEach(function(p) {
+                            fitBox[0] = Math.min(fitBox[0], p[0]); fitBox[1] = Math.min(fitBox[1], p[1]);
+                            fitBox[2] = Math.max(fitBox[2], p[0]); fitBox[3] = Math.max(fitBox[3], p[1]);
+                        });
                         var poly = pts.filter(function(p, i) {
                             if (i === 0 || i === pts.length - 1) return true;
                             var a = pts[i - 1], c = pts[i + 1];
@@ -2926,7 +3017,16 @@
                 routeG.innerHTML = svg;
                 if (warn.length) html += '<div class="fwarn">' + warn.join("<br>") + '</div>';
                 fOut.innerHTML = html;
-                if (!p1.hidden) focusPoint(sp[0], sp[1], 0.8);
+                if (!p1.hidden) {
+                    if (fitBox) {
+                        /* 시작 부스(왼쪽 부스)·현재 위치 핀까지 함께 담기 */
+                        if (A) { fitBox[0] = Math.min(fitBox[0], A.x - 12); fitBox[1] = Math.min(fitBox[1], A.y - 12); fitBox[2] = Math.max(fitBox[2], A.x + A.w + 12); fitBox[3] = Math.max(fitBox[3], A.y + A.h + 12); }
+                        fitBox[0] = Math.min(fitBox[0], sp[0] - 30); fitBox[1] = Math.min(fitBox[1], sp[1] - 30);
+                        fitBox[2] = Math.max(fitBox[2], sp[0] + 30); fitBox[3] = Math.max(fitBox[3], sp[1] + 30);
+                        fitBounds(fitBox[0], fitBox[1], fitBox[2], fitBox[3]);
+                    }
+                    else focusPoint(sp[0], sp[1], 0.8);
+                }
             }
 
             /* 선택 카드 → 여기로 길찾기 */
@@ -2938,7 +3038,7 @@
                 document.getElementById("fFold").textContent = "접기";
                 if (!fL.value && !pressPt) {
                     setPickMode("L");
-                    fOut.innerHTML = '<div class="fsum">🎯 목적지: <b>' + esc(s.booth + " " + s.name) + '</b> — 이제 내 왼쪽 부스를 알려 주거나, 지도에서 내가 서 있는 곳을 꾹 누르세요.</div>';
+                    fOut.innerHTML = '<div class="fsum">🎯 목적지: <b>' + esc(s.booth + " " + s.name) + '</b> — 이제 내 왼쪽 부스를 알려 주거나, 지도에서 지금 서 있는 곳을 꾹 눌러 [출발지로]를 고르세요.</div>';
                 }
                 document.getElementById("finder").scrollIntoView({ behavior: "smooth", block: "start" });
             };
@@ -2962,26 +3062,92 @@
                 lpTimer = setTimeout(function() {
                     lpTimer = null;
                     lpFired = true;
-                    var p = svgPoint(lpX, lpY);
-                    if (p.x < 0 || p.y < 0 || p.x > W || p.y > 1700) return;
                     try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
-                    setPressPoint(p.x, p.y);
+                    openLpMenu(lpX, lpY);
                 }, 500);
             }
             function lpMove(cx, cy) {
                 if (lpTimer && (Math.abs(cx - lpX) > 10 || Math.abs(cy - lpY) > 10)) lpCancel();
             }
-            function setPressPoint(x, y) {
-                pressPt = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+            /* 꾹 누른 자리에 [출발지로]/[도착지로] 메뉴 */
+            var lpMenu = document.getElementById("lpMenu")
+              , lpTitle = document.getElementById("lpTitle")
+              , lpPt = null
+              , lpOpenedAt = 0
+              , lpMark = document.createElementNS(SVGNS, "g");
+            map.appendChild(lpMark);
+            function openLpMenu(cx, cy) {
+                var p = svgPoint(cx, cy);
+                if (p.x < 0 || p.y < 0 || p.x > W || p.y > 1700) return;
+                lpFired = true;            // 손을 뗄 때 따라오는 클릭은 무시
+                lpOpenedAt = Date.now();
+                lpPt = { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 };
+                var b = boothAt(p.x, p.y) || nearestBooth(p.x, p.y), s = b && boothShop[b.code];
+                lpTitle.innerHTML = b ? '<b>' + b.code + (s ? ' ' + esc(s.name) : '') + '</b> ' + (boothAt(p.x, p.y) ? '부스' : '부스 근처') : '선택한 곳';
+                lpMark.innerHTML = '<circle cx="' + lpPt.x + '" cy="' + lpPt.y + '" r="12" fill="#FF7A45" fill-opacity=".25" stroke="#FF7A45" stroke-width="3"/>';
+                lpMenu.hidden = false;
+                /* 손가락 바로 위(공간이 없으면 아래)에 띄워서 손을 뗄 때 버튼이 눌리지 않게 */
+                var mw2 = lpMenu.offsetWidth, mh = lpMenu.offsetHeight;
+                var left = Math.max(8, Math.min(window.innerWidth - mw2 - 8, cx - mw2 / 2));
+                var top = cy - mh - 22;
+                if (top < 8) top = cy + 28;
+                lpMenu.style.left = left + "px";
+                lpMenu.style.top = Math.min(window.innerHeight - mh - 8, top) + "px";
+            }
+            function closeLpMenu() {
+                lpMenu.hidden = true;
+                lpMark.innerHTML = "";
+            }
+            lpMenu.addEventListener("click", function(e) {
+                var bt = e.target.closest("button[data-a]");
+                if (!bt || !lpPt) return;
+                var act = bt.getAttribute("data-a"), p = lpPt;
+                closeLpMenu();
+                if (act === "start") chooseStart(p.x, p.y);
+                else if (act === "dest") chooseDest(p.x, p.y);
+            });
+            document.addEventListener("pointerdown", function(e) {
+                if (lpMenu.hidden || lpMenu.contains(e.target)) return;
+                if (Date.now() - lpOpenedAt < 400) return;
+                closeLpMenu();
+            }, true);
+            document.addEventListener("keydown", function(e) {
+                if (e.key === "Escape") closeLpMenu();
+            });
+            mw.addEventListener("scroll", function() {
+                if (!lpMenu.hidden && Date.now() - lpOpenedAt > 400) closeLpMenu();
+            }, { passive: true });
+            function openFinder() {
+                document.getElementById("fBody").hidden = false;
+                document.getElementById("fFold").textContent = "접기";
+            }
+            /* 출발지: 꾹 누른 자리 (방향은 모르므로 지도 기준 안내) */
+            function chooseStart(x, y) {
+                pressPt = { x: x, y: y };
                 fL.value = "";
                 lastL = "";
                 sideIdx = 0;
-                document.getElementById("fBody").hidden = false;
-                document.getElementById("fFold").textContent = "접기";
+                openFinder();
+                setPickMode(null);
                 route();
-                setPickMode(destCode(fD.value) ? null : "D");
                 if (!destCode(fD.value))
-                    fHint.innerHTML = "📍 현재 위치를 찍었어요. 이제 지도에서 <b>가고 싶은 부스</b>를 탭하세요.";
+                    fHint.innerHTML = "📍 출발지를 정했어요. 이제 가고 싶은 곳을 <b>꾹 눌러 [도착지로]</b>를 고르거나, 부스를 탭한 뒤 <b>여기로 길찾기</b>를 누르세요.";
+            }
+            /* 도착지: 누른 부스(빈 통로면 가장 가까운 부스) */
+            function chooseDest(x, y) {
+                var b = boothAt(x, y) || nearestBooth(x, y);
+                if (!b) return;
+                var s = boothShop[b.code];
+                fD.value = s ? b.code + " · " + s.name : b.code;
+                openFinder();
+                setPickMode(null);
+                if (s) pick(s.id, false, true);
+                route();
+                if (!normCode(fL.value) && !pressPt) {
+                    fHint.innerHTML = "🎯 도착지를 <b>" + esc(fD.value) + "</b>(으)로 정했어요. 이제 지금 서 있는 곳을 <b>꾹 눌러 [출발지로]</b>를 고르거나, 내 왼쪽 부스 번호를 넣으세요.";
+                    var D = BOOTH[b.code];
+                    routeG.innerHTML = '<rect x="' + (D.x - 4) + '" y="' + (D.y - 4) + '" width="' + (D.w + 8) + '" height="' + (D.h + 8) + '" rx="6" fill="none" stroke="#FF5A36" stroke-width="5"><animate attributeName="stroke-opacity" values="1;.25;1" dur="1.2s" repeatCount="indefinite"/></rect>';
+                }
             }
             mw.addEventListener("touchstart", function(e) {
                 if (e.touches.length !== 1) { lpCancel(); return; }
@@ -2999,7 +3165,14 @@
             mw.addEventListener("mousemove", function(e) { lpMove(e.clientX, e.clientY); });
             mw.addEventListener("mouseup", lpCancel);
             mw.addEventListener("mouseleave", lpCancel);
-            mw.addEventListener("contextmenu", function(e) { e.preventDefault(); });
+            /* 데스크톱: 마우스 오른쪽 클릭으로도 같은 메뉴 */
+            mw.addEventListener("contextmenu", function(e) {
+                e.preventDefault();
+                if (Date.now() - lpOpenedAt < 800) return;   // 모바일 꾹 누르기에서 이미 열림
+                lpCancel();
+                openLpMenu(e.clientX, e.clientY);
+                lpFired = false;   // 오른쪽 클릭 뒤에는 따라오는 클릭이 없음
+            });
 
             /* 지도 클릭: 위치 지정 모드면 부스 입력, 아니면 업체 선택 */
             map.addEventListener("click", function(e) {
